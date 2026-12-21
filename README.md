@@ -18,3 +18,19 @@
 ```
 dotnet run --project ParcelPoint.Console
 ```
+
+## ЛР2. Багатопотоковість, асинхронність, IEnumerable, LINQ
+
+- `CrudServiceAsync<T>` реалізує `ICrudServiceAsync<T>` та `IEnumerable<T>`: `ConcurrentDictionary`, пагінація
+  `ReadAllAsync(page, amount)`, асинхронне збереження у файл, захищене `SemaphoreSlim`.
+- Статичні методи `CreateNew()` у класах моделі генерують випадкові дані.
+- Консольний застосунок паралельно (`Parallel.For`, `Parallel.ForEachAsync`) створює 5000 об'єктів, рахує min/max/avg
+  через LINQ і зберігає колекції у файли. Приклади примітивів синхронізації: `lock`, `Semaphore`, `AutoResetEvent`,
+  `ManualResetEventSlim`, `Interlocked` (`ParcelPoint.Console/Demo/SyncPrimitivesDemo.cs`).
+- Додаткове завдання: модульні тести xUnit у `ParcelPoint.Tests`.
+- Результати: `docs/Lab2-Results.pdf`.
+
+```
+dotnet run --project ParcelPoint.Console
+dotnet test
+```

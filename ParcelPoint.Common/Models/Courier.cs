@@ -28,4 +28,12 @@ public class Courier : Person
     }
 
     public override string Describe() => base.Describe() + $", транспорт: {VehicleType}, рейтинг {Rating}";
+
+    // статичний метод: створює кур'єра зі згенерованими даними
+    public static Courier CreateNew() =>
+        new(RandomData.Name(), RandomData.Phone(), RandomData.BirthDate(), RandomData.Vehicle())
+        {
+            Rating = Math.Round(3 + RandomData.Rnd.NextDouble() * 2, 2),
+            DeliveredCount = RandomData.Rnd.Next(0, 2000)
+        };
 }

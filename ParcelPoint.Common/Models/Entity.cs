@@ -20,7 +20,7 @@ public abstract class Entity
     protected Entity()
     {
         Id = Guid.NewGuid();
-        TotalCreated++;
+        Interlocked.Increment(ref TotalCreated);
     }
 
     // метод

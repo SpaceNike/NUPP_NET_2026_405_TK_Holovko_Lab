@@ -28,4 +28,8 @@ public class PickupPoint : Entity
     public bool IsOpenAt(int hour) => hour >= OpenHour && hour < CloseHour;
 
     public override string Describe() => $"{GetType().Name}: {City}, {Address} (місткість {Capacity}, {OpenHour}:00-{CloseHour}:00)";
+
+    // статичний метод: створює пункт видачі зі згенерованими даними
+    public static PickupPoint CreateNew() =>
+        new(RandomData.City(), RandomData.Address(), RandomData.Rnd.Next(50, 600), RandomData.Rnd.Next(7, 10), RandomData.Rnd.Next(19, 23));
 }

@@ -30,4 +30,14 @@ public class ParcelLocker : PickupPoint
     }
 
     public override string Describe() => base.Describe() + $", вільних комірок {FreeCells}/{CellsCount}";
+
+    // статичний метод: створює поштомат зі згенерованими даними
+    public static new ParcelLocker CreateNew()
+    {
+        var cells = RandomData.Rnd.Next(20, 120);
+        return new ParcelLocker(RandomData.City(), RandomData.Address(), cells, RandomData.Rnd.Next(2) == 0)
+        {
+            FreeCells = RandomData.Rnd.Next(0, cells + 1)
+        };
+    }
 }
