@@ -1,12 +1,15 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ParcelPoint.Common.Services;
 using ParcelPoint.REST.Models;
 using Db = ParcelPoint.Infrastructure.Models;
+using Roles = ParcelPoint.Infrastructure.Models.Roles;
 
 namespace ParcelPoint.REST.Controllers;
 
 [ApiController]
 [Route("api/customers")]
+[Authorize(Roles = $"{Roles.Admin},{Roles.Operator}")]
 [Produces("application/json")]
 public class CustomersController : ControllerBase
 {
@@ -79,7 +82,8 @@ public class CustomersController : ControllerBase
         return NoContent();
     }
 
-    /// <summary>Видалення клієнта разом з його посилками.</summary>
+    /// <summary>Видалення клієнта разом з його посилками (лише адміністратор).</summary>
+    [Authorize(Roles = Roles.Admin)]
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

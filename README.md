@@ -62,3 +62,12 @@ dotnet run --project ParcelPoint.Console
 dotnet run --project ParcelPoint.REST --urls http://localhost:5080
 dotnet run --project ParcelPoint.MVC
 ```
+
+## ЛР5. ASP.NET Core Identity
+
+- `UserModel : IdentityUser`, `ParcelPointContext : IdentityDbContext<UserModel>`, міграція `AddIdentity`.
+- Вбудовані кінцеві точки Identity: `POST /api/auth/register`, `POST /api/auth/login` (Bearer токен), `POST /api/auth/refresh`.
+- Ролі: `Admin`, `Operator`, `Courier`, `Customer`. Публічно доступні перегляд пунктів видачі та відстеження посилки,
+  решта кінцевих точок вимагає токен і відповідну роль (`[Authorize(Roles = ...)]`).
+- Тестовий адміністратор для середовища Development задається у `ParcelPoint.REST/appsettings.Development.json`.
+- Результати запитів: `docs/Lab5-Results.pdf`.
