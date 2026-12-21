@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using ParcelPoint.Infrastructure.Models;
 
 namespace ParcelPoint.Infrastructure.Data;
 
-public class ParcelPointContext : DbContext
+// Контекст наслідується від IdentityDbContext: у БД додаються таблиці AspNetUsers, AspNetRoles тощо
+public class ParcelPointContext : IdentityDbContext<UserModel>
 {
     public ParcelPointContext(DbContextOptions<ParcelPointContext> options) : base(options) { }
 
@@ -65,6 +67,15 @@ public class ParcelPointContext : DbContext
             e.Property(x => x.Address).IsRequired().HasMaxLength(200);
         });
         modelBuilder.Entity<ParcelLockerModel>().ToTable("ParcelLockers");
+
+        // ---- Користувач: необов'язковий зв'язок один-до-одного з клієнтом ----
+        modelBuilder.Entity<UserModel>(e =>
+        {
+            e.Property(x => x.FullName).HasMaxLength(150);
+            e.HasOne(x => x.Customer).WithOne()
+                .HasForeignKey<UserModel>(x => x.CustomerId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
 
         // ---- Один-до-багатьох: посилки ----
         modelBuilder.Entity<ParcelModel>(e =>

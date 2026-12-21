@@ -1,7 +1,9 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ParcelPoint.Common.Services;
 using ParcelPoint.REST.Models;
 using Db = ParcelPoint.Infrastructure.Models;
+using Roles = ParcelPoint.Infrastructure.Models.Roles;
 
 namespace ParcelPoint.REST.Controllers;
 
@@ -38,6 +40,7 @@ public class PickupPointsController : ControllerBase
     }
 
     /// <summary>Створення пункту видачі.</summary>
+    [Authorize(Roles = Roles.Admin)]
     [HttpPost]
     [ProducesResponseType(typeof(PickupPointModel), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -55,6 +58,7 @@ public class PickupPointsController : ControllerBase
     }
 
     /// <summary>Оновлення пункту видачі.</summary>
+    [Authorize(Roles = Roles.Admin)]
     [HttpPut("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -77,6 +81,7 @@ public class PickupPointsController : ControllerBase
     }
 
     /// <summary>Видалення пункту видачі (лише якщо в ньому немає посилок).</summary>
+    [Authorize(Roles = Roles.Admin)]
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

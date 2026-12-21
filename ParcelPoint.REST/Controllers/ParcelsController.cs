@@ -1,8 +1,12 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using ParcelPoint.Common.Models;
 using ParcelPoint.Common.Services;
 using ParcelPoint.REST.Models;
 using Db = ParcelPoint.Infrastructure.Models;
+using Roles = ParcelPoint.Infrastructure.Models.Roles;
 
 namespace ParcelPoint.REST.Controllers;
 
@@ -15,16 +19,21 @@ public class ParcelsController : ControllerBase
     private readonly ICrudServiceAsync<Db.CustomerModel> _customers;
     private readonly ICrudServiceAsync<Db.PickupPointModel> _points;
 
+    private readonly UserManager<Db.UserModel> _users;
+
     public ParcelsController(ICrudServiceAsync<Db.ParcelModel> parcels,
         ICrudServiceAsync<Db.CustomerModel> customers,
-        ICrudServiceAsync<Db.PickupPointModel> points)
+        ICrudServiceAsync<Db.PickupPointModel> points,
+        UserManager<Db.UserModel> users)
     {
+        _users = users;
         _parcels = parcels;
         _customers = customers;
         _points = points;
     }
 
-    /// <summary>Список посилок з пагінацією.</summary>
+    /// <summary>Список посилок з пагінацією (персонал).</summary>
+    [Authorize(Roles = $"{Roles.Admin},{Roles.Operator},{Roles.Courier}")]
     [HttpGet]
     [ProducesResponseType(typeof(IEnumerable<ParcelModel>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -35,7 +44,8 @@ public class ParcelsController : ControllerBase
         return Ok((await _parcels.ReadAllAsync(page, amount)).Select(x => x.ToApi()));
     }
 
-    /// <summary>Посилка за Id.</summary>
+    /// <summary>Посилка за Id (персонал).</summary>
+    [Authorize(Roles = $"{Roles.Admin},{Roles.Operator},{Roles.Courier}")]
     [HttpGet("{id:guid}")]
     [ProducesResponseType(typeof(ParcelModel), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -45,7 +55,8 @@ public class ParcelsController : ControllerBase
         catch (KeyNotFoundException) { return NotFound(new { error = $"Посилку {id} не знайдено" }); }
     }
 
-    /// <summary>Пошук посилки за трек-номером.</summary>
+    /// <summary>Відстеження посилки за трек-номером (доступно всім без входу).</summary>
+    [AllowAnonymous]
     [HttpGet("tracking/{trackingNumber}")]
     [ProducesResponseType(typeof(ParcelModel), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -55,7 +66,8 @@ public class ParcelsController : ControllerBase
         return parcel == null ? NotFound(new { error = $"Посилку {trackingNumber} не знайдено" }) : Ok(parcel.ToApi());
     }
 
-    /// <summary>Реєстрація нової посилки.</summary>
+    /// <summary>Реєстрація нової посилки (оператор, адміністратор).</summary>
+    [Authorize(Roles = $"{Roles.Admin},{Roles.Operator}")]
     [HttpPost]
     [ProducesResponseType(typeof(ParcelModel), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -76,7 +88,8 @@ public class ParcelsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = entity.Id }, entity.ToApi());
     }
 
-    /// <summary>Зміна статусу посилки.</summary>
+    /// <summary>Зміна статусу посилки (кур'єр, оператор, адміністратор).</summary>
+    [Authorize(Roles = $"{Roles.Admin},{Roles.Operator},{Roles.Courier}")]
     [HttpPatch("{id:guid}/status")]
     [ProducesResponseType(typeof(ParcelModel), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -92,7 +105,8 @@ public class ParcelsController : ControllerBase
         return Ok(entity.ToApi());
     }
 
-    /// <summary>Видалення посилки.</summary>
+    /// <summary>Видалення посилки (лише адміністратор).</summary>
+    [Authorize(Roles = Roles.Admin)]
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -107,6 +121,20 @@ public class ParcelsController : ControllerBase
         {
             return NotFound(new { error = $"Посилку {id} не знайдено" });
         }
+    }
+
+    /// <summary>Мої посилки (клієнт бачить лише посилки, прив'язані до свого облікового запису).</summary>
+    [Authorize(Roles = Roles.Customer)]
+    [HttpGet("my")]
+    [ProducesResponseType(typeof(IEnumerable<ParcelModel>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<IEnumerable<ParcelModel>>> GetMy()
+    {
+        var user = await _users.GetUserAsync(User);
+        if (user?.CustomerId == null) return Ok(Array.Empty<ParcelModel>());
+        var mine = (await _parcels.ReadAllAsync()).Where(p => p.CustomerId == user.CustomerId).Select(p => p.ToApi());
+        return Ok(mine);
     }
 
     private static async Task<bool> Exists<T>(ICrudServiceAsync<T> service, Guid id)
