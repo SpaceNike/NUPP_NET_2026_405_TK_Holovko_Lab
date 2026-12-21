@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ParcelPoint.Common\ParcelPoint.Common.csproj" />
+    <ProjectReference Include="..\ParcelPoint.Infrastructure\ParcelPoint.Infrastructure.csproj" />
+    <ProjectReference Include="..\ParcelPoint.Nosql\ParcelPoint.Nosql.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -10,5 +12,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.11">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
 
 </Project>
