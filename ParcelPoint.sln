@@ -7,6 +7,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ParcelPoint.Common", "Parce
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ParcelPoint.Console", "ParcelPoint.Console\ParcelPoint.Console.csproj", "{9783C8FF-607D-47EC-BDE3-AFAE8383F112}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ParcelPoint.Tests", "ParcelPoint.Tests\ParcelPoint.Tests.csproj", "{7F452A7F-70F1-4A5D-B880-0FF5B0454578}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -24,5 +26,9 @@ Global
 		{9783C8FF-607D-47EC-BDE3-AFAE8383F112}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9783C8FF-607D-47EC-BDE3-AFAE8383F112}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9783C8FF-607D-47EC-BDE3-AFAE8383F112}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7F452A7F-70F1-4A5D-B880-0FF5B0454578}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7F452A7F-70F1-4A5D-B880-0FF5B0454578}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7F452A7F-70F1-4A5D-B880-0FF5B0454578}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7F452A7F-70F1-4A5D-B880-0FF5B0454578}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

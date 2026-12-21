@@ -66,4 +66,10 @@ public class Parcel : Entity
 
     public override string Describe() =>
         $"Parcel {TrackingNumber}: {WeightKg} кг, оголошена вартість {DeclaredValue} грн, статус {Status}";
+
+    // статичний метод: створює посилку зі згенерованими даними
+    public static Parcel CreateNew() =>
+        new(Math.Round(0.1 + RandomData.Rnd.NextDouble() * 29.9, 2),
+            Math.Round((decimal)(RandomData.Rnd.NextDouble() * 20000), 2),
+            Guid.NewGuid(), Guid.NewGuid());
 }

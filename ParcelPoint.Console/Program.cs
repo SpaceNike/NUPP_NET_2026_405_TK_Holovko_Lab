@@ -1,106 +1,85 @@
+using System.Diagnostics;
 using System.Text;
 using ParcelPoint.Common.Extensions;
 using ParcelPoint.Common.Models;
 using ParcelPoint.Common.Services;
+using ParcelPoint.Demo;
 
 Console.OutputEncoding = Encoding.UTF8;
-Console.WriteLine("=== ParcelPoint: демонстрація CRUD сервісу (ЛР1) ===\n");
+Console.WriteLine("=== ParcelPoint: асинхронний потокобезпечний CRUD сервіс (ЛР2) ===\n");
 
-// 1. Сервіси для кожного типу сутностей
-var customers = new CrudService<Customer>();
-var couriers = new CrudService<Courier>();
-var points = new CrudService<PickupPoint>();
-var parcels = new CrudService<Parcel>();
+var dataDir = Path.Combine(AppContext.BaseDirectory, "data");
+Directory.CreateDirectory(dataDir);
 
-// 2. Create
-var anna = new Customer("Анна Коваль", "+380501112233", new DateTime(2001, 4, 12), "anna.koval@ukr.net");
-var ivan = new Customer("Іван Мельник", "+380674445566", new DateTime(1998, 11, 3), "ivan.melnyk@gmail.com");
-customers.Create(anna);
-customers.Create(ivan);
+var customers = new CrudServiceAsync<Customer>(Path.Combine(dataDir, "customers.json"));
+var couriers = new CrudServiceAsync<Courier>(Path.Combine(dataDir, "couriers.json"));
+var lockers = new CrudServiceAsync<ParcelLocker>(Path.Combine(dataDir, "lockers.json"));
+var parcels = new CrudServiceAsync<Parcel>(Path.Combine(dataDir, "parcels.json"));
 
-var oleh = new Courier("Олег Бондар", "+380937778899", new DateTime(1995, 6, 21), "фургон");
-couriers.Create(oleh);
+const int N = 1000;
+var sw = Stopwatch.StartNew();
 
-var point = new PickupPoint("Полтава", "вул. Соборності, 24", 300);
-var locker = new ParcelLocker("Полтава", "вул. Шевченка, 5 (ТЦ Київ)", 48, hasCardPayment: true);
-points.Create(point);
-points.Create(locker);
+// 1. Паралельне створення об'єктів через клас Parallel та статичні методи CreateNew
+Parallel.For(0, N, _ => customers.CreateAsync(Customer.CreateNew()).GetAwaiter().GetResult());
+Parallel.For(0, N, _ => couriers.CreateAsync(Courier.CreateNew()).GetAwaiter().GetResult());
+Parallel.For(0, N, _ => lockers.CreateAsync(ParcelLocker.CreateNew()).GetAwaiter().GetResult());
+await Parallel.ForEachAsync(Enumerable.Range(0, 2 * N),
+    new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
+    async (_, _) => await parcels.CreateAsync(Parcel.CreateNew()));
+sw.Stop();
 
-var p1 = new Parcel(2.4, 850m, anna.Id, point.Id) { CourierId = oleh.Id };
-var p2 = new Parcel(0.7, 2400m, ivan.Id, locker.Id) { CourierId = oleh.Id };
-var p3 = new Parcel(5.1, 300m, anna.Id, locker.Id);
-foreach (var p in new[] { p1, p2, p3 })
-{
-    // підписка на подію
-    p.StatusChanged += (parcel, oldStatus, newStatus) =>
-        Console.WriteLine($"  [подія] {parcel.TrackingNumber}: {oldStatus} -> {newStatus}");
-    parcels.Create(p);
-}
+Console.WriteLine($"Паралельно створено за {sw.ElapsedMilliseconds} мс:");
+Console.WriteLine($"  клієнтів {customers.Count}, кур'єрів {couriers.Count}, поштоматів {lockers.Count}, посилок {parcels.Count}");
+Console.WriteLine($"  Entity.TotalCreated = {Entity.TotalCreated} (лічильник інкрементується через Interlocked)\n");
 
-Console.WriteLine("Клієнти після Create:");
-Console.WriteLine(customers.ReadAll().ToShortList());
-Console.WriteLine("Кур'єри:");
-Console.WriteLine(couriers.ReadAll().ToShortList());
-Console.WriteLine("Пункти видачі (PickupPoint та ParcelLocker в одному сервісі):");
-Console.WriteLine(points.ReadAll().ToShortList());
-Console.WriteLine("Посилки:");
-Console.WriteLine(parcels.ReadAll().ToShortList());
+// 2. Статистика через LINQ (сервіс реалізує IEnumerable<T>)
+static void Stat(string title, IEnumerable<double> values, string unit) =>
+    Console.WriteLine($"  {title,-32} min {values.Min(),10:F2}   max {values.Max(),10:F2}   avg {values.Average(),10:F2} {unit}");
 
-// 3. Read
-Console.WriteLine($"\nRead за Id {p2.Id}:");
-var found = parcels.Read(p2.Id);
-Console.WriteLine($"  {found}");
-Console.WriteLine($"  Потрібна страховка (метод розширення): {(found.NeedsInsurance() ? "так" : "ні")}");
-Console.WriteLine($"  Вартість доставки: {found.CalculateDeliveryPrice()} грн");
+Console.WriteLine("Мінімальні, максимальні та середні значення:");
+Stat("Посилки: вага", parcels.Select(p => p.WeightKg), "кг");
+Stat("Посилки: оголошена вартість", parcels.Select(p => (double)p.DeclaredValue), "грн");
+Stat("Посилки: вартість доставки", parcels.Select(p => (double)p.CalculateDeliveryPrice()), "грн");
+Stat("Клієнти: бонусні бали", customers.Select(c => (double)c.LoyaltyPoints), "балів");
+Stat("Клієнти: вік", customers.Select(c => (double)c.GetAge(DateTime.Today)), "років");
+Stat("Кур'єри: рейтинг", couriers.Select(c => c.Rating), "");
+Stat("Кур'єри: доставлено посилок", couriers.Select(c => (double)c.DeliveredCount), "шт.");
+Stat("Поштомати: кількість комірок", lockers.Select(l => (double)l.CellsCount), "шт.");
+Stat("Поштомати: вільних комірок", lockers.Select(l => (double)l.FreeCells), "шт.");
 
-// 4. Зміна статусів (події)
-Console.WriteLine("\nЗміна статусів посилок:");
-p1.ChangeStatus(ParcelStatus.InTransit);
-p1.ChangeStatus(ParcelStatus.Arrived);
-p2.ChangeStatus(ParcelStatus.InTransit);
-oleh.RegisterDelivery(4.0);
-p1.ChangeStatus(ParcelStatus.PickedUp);
-anna.AddPointsForParcel();
-locker.TryOccupyCell();
+Console.WriteLine("\nLINQ запити:");
+var insured = parcels.Count(p => p.NeedsInsurance());
+Console.WriteLine($"  Посилок, що потребують страховки (> 1000 грн): {insured}");
+var heavy = parcels.Where(p => p.WeightKg > 25).OrderByDescending(p => p.WeightKg).Take(3);
+Console.WriteLine("  Три найважчі посилки:");
+Console.WriteLine(heavy.ToShortList());
+Console.WriteLine("  Поштомати по містах:");
+foreach (var g in lockers.GroupBy(l => l.City).OrderByDescending(g => g.Count()))
+    Console.WriteLine($"    {g.Key,-10} {g.Count(),4} поштоматів, комірок усього {g.Sum(l => l.CellsCount)}");
+var totalWeight = parcels.Aggregate(0.0, (acc, p) => acc + p.WeightKg);
+Console.WriteLine($"  Сумарна вага усіх посилок (Aggregate): {totalWeight:F1} кг");
 
-// 5. Update
-anna.Phone = "+380509990000";
-customers.Update(anna);
-couriers.Update(oleh);
-points.Update(locker);
-Console.WriteLine("\nПісля Update:");
-Console.WriteLine($"  {customers.Read(anna.Id)}");
-Console.WriteLine($"  {couriers.Read(oleh.Id)}");
-Console.WriteLine($"  {points.Read(locker.Id)}");
-Console.WriteLine($"  Вік клієнта {anna.FullName}: {anna.GetAge(DateTime.Today)} років");
-Console.WriteLine($"  Пункт {point.Address} відкритий о 21:00? {(point.IsOpenAt(21) ? "так" : "ні")}");
-Console.WriteLine($"  Поштомат відкритий о 03:00? {(locker.IsOpenAt(3) ? "так" : "ні")}");
+// 3. Пагінація
+Console.WriteLine("\nПагінація: посилки, сторінка 3 по 5 елементів:");
+Console.WriteLine((await parcels.ReadAllAsync(3, 5)).ToShortList());
 
-// 6. Remove
-parcels.Remove(p3);
-Console.WriteLine($"\nПісля Remove посилки {p3.TrackingNumber} залишилось посилок: {parcels.Count}");
-Console.WriteLine(parcels.ReadAll().ToShortList());
-try
-{
-    parcels.Read(p3.Id);
-}
-catch (KeyNotFoundException ex)
-{
-    Console.WriteLine($"  Read видаленої посилки: {ex.Message}");
-}
+// 4. Read / Update / Remove
+var first = parcels.First();
+var read = await parcels.ReadAsync(first.Id);
+read.ChangeStatus(ParcelStatus.Arrived);
+Console.WriteLine($"\nUpdateAsync: {await parcels.UpdateAsync(read)} -> {(await parcels.ReadAsync(first.Id)).Describe()}");
+Console.WriteLine($"RemoveAsync: {await parcels.RemoveAsync(read)}, залишилось посилок {parcels.Count}");
 
-// 7. Додаткове завдання: Save / Load
-var file = Path.Combine(AppContext.BaseDirectory, "customers.json");
-customers.Save(file);
-var restored = new CrudService<Customer>();
-restored.Load(file);
-Console.WriteLine($"\nДодаткове завдання: збережено у {Path.GetFileName(file)} та завантажено назад {restored.Count} клієнтів:");
-Console.WriteLine(restored.ReadAll().ToShortList());
-var parcelsFile = Path.Combine(AppContext.BaseDirectory, "parcels.json");
-parcels.Save(parcelsFile);
-var restoredParcels = new CrudService<Parcel>();
-restoredParcels.Load(parcelsFile);
-Console.WriteLine($"Посилки після Load ({restoredParcels.Count}):");
-Console.WriteLine(restoredParcels.ReadAll().ToShortList());
+// 5. Збереження згенерованої колекції у файли (паралельно, запис захищений SemaphoreSlim)
+var saved = await Task.WhenAll(customers.SaveAsync(), couriers.SaveAsync(), lockers.SaveAsync(), parcels.SaveAsync(), parcels.SaveAsync());
+Console.WriteLine($"\nSaveAsync: усі файли збережено = {saved.All(x => x)}");
+foreach (var f in Directory.GetFiles(dataDir).OrderBy(f => f))
+    Console.WriteLine($"  {Path.GetFileName(f),-16} {new FileInfo(f).Length / 1024,6} КБ");
 
-Console.WriteLine($"\nУсього створено сутностей (статичне поле Entity.TotalCreated): {Entity.TotalCreated}");
+var check = new CrudServiceAsync<Parcel>(Path.Combine(dataDir, "parcels.json"));
+await check.LoadAsync();
+Console.WriteLine($"Перевірка: з parcels.json завантажено {check.Count} посилок\n");
+
+// 6. Примітиви синхронізації
+Console.WriteLine("Примітиви синхронізації:");
+SyncPrimitivesDemo.RunAll();
