@@ -49,3 +49,16 @@ dotnet test
 dotnet ef database update -p ParcelPoint.Infrastructure -s ParcelPoint.Console
 dotnet run --project ParcelPoint.Console
 ```
+
+## ЛР4. ASP.NET Core Web API
+
+- `ParcelPoint.REST` — контролери `api/customers`, `api/parcels`, `api/pickup-points` з CRUD операціями,
+  власні моделі запитів і відповідей у `Models`, правильні HTTP методи та коди (200, 201, 204, 400, 404, 409).
+  CRUD сервіси, репозиторії та контекст впроваджуються через вбудований DI. Swagger: `/swagger`.
+- Додаткове завдання: `ParcelPoint.MVC` — ASP.NET MVC застосунок, сторінки згенеровані `dotnet aspnet-codegenerator`.
+- Результати запитів: `docs/Lab4-Results.pdf`.
+
+```
+dotnet run --project ParcelPoint.REST --urls http://localhost:5080
+dotnet run --project ParcelPoint.MVC
+```
