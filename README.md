@@ -34,3 +34,18 @@ dotnet run --project ParcelPoint.Console
 dotnet run --project ParcelPoint.Console
 dotnet test
 ```
+
+## ЛР3. Entity Framework Core
+
+- `ParcelPoint.Infrastructure/Models` — моделі БД (`CustomerModel`, `CourierModel`, `PickupPointModel`, `ParcelLockerModel`,
+  `ParcelModel`, `LoyaltyCardModel`). Наслідування Table-per-Type, зв'язки 1:1 (клієнт ↔ бонусна картка),
+  1:N (клієнт/пункт/кур'єр ↔ посилки), N:M (кур'єри ↔ пункти видачі).
+- `ParcelPointContext` (Fluent API), міграції у `ParcelPoint.Infrastructure/Migrations`, база SQLite `parcelpoint.db`.
+- Шаблон «Репозиторій»: `IRepository<T>`, `Repository<T>`; CRUD сервіс `RepositoryCrudService<T>` працює через репозиторій.
+- Додаткове завдання: `ParcelPoint.Nosql` — `MongoRepository<T>` для MongoDB.
+- Результати, скріншоти БД та ERD: `docs/Lab3-Results.pdf`.
+
+```
+dotnet ef database update -p ParcelPoint.Infrastructure -s ParcelPoint.Console
+dotnet run --project ParcelPoint.Console
+```

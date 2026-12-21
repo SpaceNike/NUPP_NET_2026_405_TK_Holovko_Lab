@@ -9,7 +9,7 @@ namespace ParcelPoint.Common.Services;
 /// Асинхронний багатопотоково-безпечний дженерік CRUD сервіс.
 /// Дані зберігаються у ConcurrentDictionary, запис у файл захищений SemaphoreSlim.
 /// </summary>
-public class CrudServiceAsync<T> : ICrudServiceAsync<T> where T : Entity
+public class CrudServiceAsync<T> : ICrudServiceAsync<T>, IEnumerable<T> where T : Entity
 {
     private readonly ConcurrentDictionary<Guid, T> _storage = new();
     private readonly SemaphoreSlim _fileLock = new(1, 1);
